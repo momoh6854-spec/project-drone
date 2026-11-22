@@ -611,6 +611,68 @@ function wireReal() {
   };
 }
 
+const RC = [
+  [
+    1,
+    "Introduction to Drones",
+    "📘",
+    "A drone (UAV) flies without a pilot on board. It is remote-controlled or autonomous. Uses: filming, agriculture, security and military. Main type: the quadcopter, with 4 propellers.",
+  ],
+  [
+    2,
+    "Main Components",
+    "🧩",
+    "Battery, motors, propellers, flight controller, sensors, GPS and camera. Also the frame and the remote controller.",
+  ],
+  [
+    3,
+    "How Does a Drone Work?",
+    "📋",
+    "7 steps: power, commands, processing, motors and propellers, stabilization and navigation, camera and data, landing and shutdown.",
+  ],
+  [
+    4,
+    "How Does a Drone Fly?",
+    "✈️",
+    "Four forces: lift, gravity, thrust and drag. Lift stronger than gravity: it rises. Lift equal to gravity: it hovers.",
+  ],
+  [
+    5,
+    "Inputs, Processes, Outputs",
+    "🔄",
+    "Inputs (energy, commands, sensor data) → flight controller processes → outputs (flight, movement, photos, videos).",
+  ],
+  [
+    6,
+    "Problems and Safety",
+    "🛡️",
+    "Low battery, loss of connection, strong wind, GPS problems and automatic landing. A good pilot knows the safety settings.",
+  ],
+];
+const rcDone = new Set();
+const recapPage = (
+  s,
+) => `<section class="slide"><div class="tag">${s.tag}</div><h1>Recap: <span>what we learned</span></h1><p class="sub">Tick each topic as you review it. Click “Go” to open that page again.</p>
+<div class="rclist">${RC.map((r) => `<div class="rc ${rcDone.has(r[0]) ? "done" : ""}" data-i="${r[0]}"><input type="checkbox" ${rcDone.has(r[0]) ? "checked" : ""}><div class="rt"><b>${r[0]}. ${r[2]} ${r[1]}</b><p>${r[3]}</p></div><button>Go ▶</button></div>`).join("")}</div>
+<div class="box" id="rcc"></div>${say(s)}</section>`;
+function wireRecap() {
+  const upd = () => {
+    document.getElementById("rcc").innerHTML =
+      `<b>${rcDone.size} / ${RC.length}</b> topics reviewed` +
+      (rcDone.size === RC.length ? " ✅ Great! Now the conclusion." : "");
+  };
+  document.querySelectorAll(".rc").forEach((r) => {
+    const i = +r.dataset.i;
+    r.querySelector("input").onchange = (e) => {
+      e.target.checked ? rcDone.add(i) : rcDone.delete(i);
+      r.classList.toggle("done", e.target.checked);
+      upd();
+    };
+    r.querySelector("button").onclick = () => go(i);
+  });
+  upd();
+}
+
 const chain = [
   "🔋 Power",
   "🎮 Commands",
@@ -941,6 +1003,17 @@ const slides = [
     ],
   },
   {
+    recap: true,
+    tag: "Review",
+    name: "Recap of the Topics",
+    icon: "📝",
+    say: [
+      "Before the conclusion, let us review everything we talked about.",
+      "Introduction, components, the 7 steps, the four forces, inputs and outputs, and safety.",
+      "Each topic has one key idea to remember.",
+    ],
+  },
+  {
     tag: "Topic 7",
     name: "Conclusion",
     icon: "✅",
@@ -1007,7 +1080,7 @@ function render() {
       <p class="sub">From the first switch-on to a safe landing: the parts, the physics, the steps and the safety rules of a drone.</p>
       <p class="sub">Presented by <span class="ed" contenteditable>Your name</span> · Class <span class="ed" contenteditable>Your class</span> · <span class="ed" contenteditable>Date</span></p>
       <button class="big" onclick="go(1)">Start the presentation ▶</button>
-      <div class="stat"><span>8 pages</span><span>6 animated videos + 1 real video</span><span>diagrams and images</span></div></div>${video(s)}</div>
+      <div class="stat"><span>9 pages</span><span>6 animated videos + 1 real video</span><span>diagrams and images</span></div></div>${video(s)}</div>
       <h3 class="tag">Plan of the presentation</h3><div class="grid agenda">${slides
         .slice(1)
         .map(
@@ -1016,6 +1089,8 @@ function render() {
         )
         .join("")}</div>
       <div class="box"><b>Goal:</b> explain in a simple way how a drone works. <b>How to use:</b> ← → keys to change page, <b>N</b> to show the speaking points, <b>click the video</b> controls to pause.</div>${say(s)}</section>`;
+  } else if (s.recap) {
+    h = recapPage(s);
   } else if (s.real) {
     h = realPage(s);
   } else {
@@ -1039,9 +1114,11 @@ function render() {
     `${cur + 1} / ${slides.length}`;
   prev.disabled = cur === 0;
   next.disabled = cur === slides.length - 1;
-  if (s.real) {
+  if (s.real || s.recap) {
     cancelAnimationFrame(raf);
-    wireReal();
+    stepSet = null;
+    if (s.real) wireReal();
+    else wireRecap();
   } else startVideo(s);
 }
 

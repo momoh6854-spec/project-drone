@@ -1,4 +1,4 @@
-Style · CSS :root {
+:root {
   --bg: #0b1220;
   --card: #131d33;
   --line: #22304f;
@@ -456,4 +456,99 @@ footer .m {
 }
 .side button {
   margin-top: 8px;
+}
+
+/* ---- v4: new background + recap ---- */
+body {
+  background:
+    radial-gradient(900px 520px at 10% -5%, #7c3aed66, transparent 60%),
+    radial-gradient(800px 520px at 95% 8%, #06b6d466, transparent 60%),
+    radial-gradient(1000px 600px at 50% 115%, #f59e0b3a, transparent 60%),
+    linear-gradient(160deg, #0a1230, #0e1d45 50%, #111a38);
+  background-size:
+    150% 150%,
+    150% 150%,
+    150% 150%,
+    100% 100%;
+  background-attachment: fixed;
+  animation: bgmove 20s ease-in-out infinite alternate;
+}
+@keyframes bgmove {
+  0% {
+    background-position:
+      0 0,
+      100% 0,
+      50% 100%,
+      0 0;
+  }
+  100% {
+    background-position:
+      100% 60%,
+      0 40%,
+      50% 55%,
+      0 0;
+  }
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(#000, transparent 85%);
+}
+#stage {
+  position: relative;
+  z-index: 1;
+}
+footer {
+  position: relative;
+  z-index: 2;
+  background: rgba(8, 14, 32, 0.88);
+  backdrop-filter: blur(6px);
+}
+.card,
+.side {
+  background: rgba(19, 29, 51, 0.85);
+}
+.rclist {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rc {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: rgba(19, 29, 51, 0.88);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: 0.25s;
+}
+.rc.done {
+  border-color: #22c55e;
+  background: rgba(15, 42, 31, 0.9);
+}
+.rc input {
+  width: 24px;
+  height: 24px;
+  accent-color: #22c55e;
+  cursor: pointer;
+  flex: none;
+}
+.rt {
+  flex: 1;
+}
+.rt b {
+  font-size: 1.05rem;
+}
+.rt p {
+  margin: 4px 0 0;
+  color: var(--mut);
+  font-size: 14px;
 }
