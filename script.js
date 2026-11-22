@@ -5,6 +5,8 @@
 const W = 640,
   H = 360;
 let T = 0;
+const ctl = { manual: false, step: 0, t0: 0 };
+let stepSet = null;
 
 const txt = (
   g,
@@ -197,8 +199,13 @@ const SC = {
     return i;
   },
   steps(g, t) {
-    const i = Math.floor(t / 3) % 7,
-      u = (t % 3) / 3;
+    const i = ctl.manual ? ctl.step : Math.floor(t / 3) % 7,
+      el = t - ctl.t0,
+      u = ctl.manual
+        ? i === 3 || i === 6
+          ? Math.min(el / 3, 1)
+          : (el % 3) / 3
+        : (t % 3) / 3;
     sky(g);
     remote(g, 90, 296);
     let x = 320,
@@ -485,6 +492,125 @@ const forcesSVG = `<svg viewBox="0 0 300 250"><rect x="110" y="105" width="80" h
 const flowSVG = `<svg viewBox="0 0 420 250">${defs}${bx(10, 100, 100, 50, "Problem detected", "#ef4444")}${bx(150, 100, 100, 50, "Warning to pilot", "#f59e0b")}${bx(290, 25, 120, 45, "Return home")}${bx(290, 180, 120, 45, "Automatic landing", "#22c55e")}
 ${ln(110, 125, 150, 125)}${ln(250, 115, 290, 55)}${ln(250, 135, 290, 200)}<text x="350" y="125" text-anchor="middle" fill="#9fb0d0" font-size="12">Safe flight is</text><text x="350" y="141" text-anchor="middle" fill="#9fb0d0" font-size="12">always the goal</text></svg>`;
 
+const V = (c) =>
+  `<svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">${c}</svg>`;
+const PIC = {
+  battery: V(
+    `<rect x="12" y="22" width="86" height="48" rx="8" fill="#2563eb"/><rect x="12" y="22" width="86" height="14" rx="7" fill="#60a5fa" opacity=".6"/><rect x="98" y="38" width="12" height="16" rx="3" fill="#facc15"/><rect x="24" y="42" width="56" height="18" rx="3" fill="#e2e8f0"/><text x="52" y="55" font-size="11" font-weight="800" text-anchor="middle" fill="#1e3a8a">LiPo 11.1V</text><path d="M110 40v-8" stroke="#ef4444" stroke-width="3"/><path d="M110 52v8" stroke="#111827" stroke-width="3"/>`,
+  ),
+  motor: V(
+    `<circle cx="60" cy="45" r="36" fill="#475569"/><circle cx="60" cy="45" r="30" fill="#1e293b"/><circle cx="60" cy="45" r="22" fill="#b45309"/><g stroke="#fbbf24" stroke-width="3"><path d="M60 23v44M38 45h44M44 29l32 32M76 29L44 61"/></g><circle cx="60" cy="45" r="8" fill="#cbd5e1"/><circle cx="60" cy="45" r="3" fill="#0f172a"/>`,
+  ),
+  prop: V(
+    `<g transform="rotate(-20 60 45)"><ellipse cx="30" cy="45" rx="30" ry="9" fill="#e2e8f0"/><ellipse cx="90" cy="45" rx="30" ry="9" fill="#e2e8f0"/></g><circle cx="60" cy="45" r="9" fill="#f59e0b"/><circle cx="60" cy="45" r="3" fill="#0f172a"/>`,
+  ),
+  fc: V(
+    `<rect x="22" y="12" width="76" height="66" rx="6" fill="#15803d"/><rect x="42" y="30" width="30" height="30" rx="3" fill="#0f172a"/><circle cx="57" cy="45" r="4" fill="#94a3b8"/><g fill="#facc15"><rect x="30" y="18" width="5" height="3"/><rect x="38" y="18" width="5" height="3"/><rect x="46" y="18" width="5" height="3"/></g><g fill="#e2e8f0"><circle cx="28" cy="18" r="3"/><circle cx="92" cy="18" r="3"/><circle cx="28" cy="72" r="3"/><circle cx="92" cy="72" r="3"/></g><rect x="80" y="34" width="12" height="22" fill="#334155"/>`,
+  ),
+  sensors: V(
+    `<rect x="12" y="20" width="96" height="50" rx="6" fill="#1d4ed8"/><circle cx="38" cy="45" r="16" fill="#cbd5e1"/><circle cx="38" cy="45" r="11" fill="#1e293b"/><circle cx="82" cy="45" r="16" fill="#cbd5e1"/><circle cx="82" cy="45" r="11" fill="#1e293b"/><rect x="52" y="26" width="16" height="10" fill="#0f172a"/>`,
+  ),
+  gps: V(
+    `<circle cx="60" cy="45" r="34" fill="#e2e8f0"/><circle cx="60" cy="45" r="26" fill="#94a3b8"/><rect x="42" y="27" width="36" height="36" rx="4" fill="#d6c7a1"/><circle cx="60" cy="45" r="3" fill="#f59e0b"/><path d="M60 79v10" stroke="#334155" stroke-width="4"/>`,
+  ),
+  camera: V(
+    `<rect x="18" y="22" width="84" height="52" rx="12" fill="#1f2937"/><circle cx="60" cy="48" r="22" fill="#374151"/><circle cx="60" cy="48" r="16" fill="#0f172a"/><circle cx="60" cy="48" r="9" fill="#1d4ed8"/><circle cx="55" cy="43" r="3" fill="#93c5fd"/><circle cx="92" cy="30" r="3" fill="#ef4444"/>`,
+  ),
+  frame: V(
+    `<path d="M20 15L100 75M100 15L20 75" stroke="#334155" stroke-width="9" stroke-linecap="round"/><path d="M20 15L100 75M100 15L20 75" stroke="#64748b" stroke-width="2" stroke-linecap="round"/><rect x="42" y="30" width="36" height="30" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><g fill="#475569"><circle cx="20" cy="15" r="9"/><circle cx="100" cy="15" r="9"/><circle cx="20" cy="75" r="9"/><circle cx="100" cy="75" r="9"/></g>`,
+  ),
+  remote: V(
+    `<rect x="12" y="26" width="96" height="44" rx="14" fill="#334155"/><circle cx="36" cy="48" r="11" fill="#0f172a"/><circle cx="36" cy="48" r="6" fill="#38bdf8"/><circle cx="84" cy="48" r="11" fill="#0f172a"/><circle cx="84" cy="48" r="6" fill="#38bdf8"/><rect x="50" y="38" width="20" height="14" rx="3" fill="#22c55e"/><path d="M30 26V10" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>`,
+  ),
+};
+
+const co = ([t, lx, ly, ex, tx, ty]) =>
+  `<line x1="${ex}" y1="${ly - 4}" x2="${tx}" y2="${ty}" stroke="#f59e0b" stroke-width="1.5"/><circle cx="${tx}" cy="${ty}" r="3.5" fill="#f59e0b"/><text x="${lx}" y="${ly}" font-size="13" font-weight="700" fill="#e8eefc">${t}</text>`;
+const dronePic = `<svg id="dpic" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 270" width="1080" height="540"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#1e293b"/></linearGradient><radialGradient id="pr"><stop offset="0" stop-color="#cbd5e1" stop-opacity=".08"/><stop offset="1" stop-color="#cbd5e1" stop-opacity=".4"/></radialGradient></defs><rect width="540" height="270" rx="14" fill="#0f182b"/>
+<g transform="translate(60 0)"><path d="M200 130L90 70M200 130L310 70M200 130L90 190M200 130L310 190" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
+${[
+  [90, 70],
+  [310, 70],
+  [90, 190],
+  [310, 190],
+]
+  .map(
+    ([x, y]) =>
+      `<circle cx="${x}" cy="${y}" r="42" fill="url(#pr)" stroke="#94a3b8" stroke-width="1.5"/><path d="M${x - 38} ${y - 10}L${x + 38} ${y + 10}" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="10" fill="#475569" stroke="#f59e0b" stroke-width="2"/>`,
+  )
+  .join("")}
+<rect x="170" y="168" width="60" height="22" rx="5" fill="#166534" stroke="#22c55e" stroke-width="2"/><rect x="158" y="98" width="84" height="66" rx="16" fill="url(#dg)" stroke="#38bdf8" stroke-width="2"/>
+<rect x="180" y="124" width="40" height="26" rx="3" fill="#15803d"/><rect x="192" y="130" width="16" height="14" fill="#0f172a"/><circle cx="200" cy="110" r="8" fill="#e2e8f0"/><circle cx="200" cy="90" r="11" fill="#1f2937" stroke="#facc15" stroke-width="3"/><circle cx="200" cy="90" r="5" fill="#1d4ed8"/>
+<rect x="228" y="126" width="9" height="9" fill="#3b82f6"/><rect x="163" y="126" width="9" height="9" fill="#3b82f6"/></g>
+${[
+  ["Propeller", 6, 40, 75, 122, 62],
+  ["Motor", 6, 240, 50, 150, 190],
+  ["Frame (arm)", 6, 150, 85, 205, 160],
+  ["Camera", 425, 40, 420, 260, 90],
+  ["GPS", 425, 80, 420, 260, 110],
+  ["Flight controller", 425, 125, 420, 270, 137],
+  ["Sensors", 425, 170, 420, 292, 131],
+  ["Battery", 425, 215, 420, 290, 179],
+]
+  .map(co)
+  .join("")}</svg>`;
+function dlPic() {
+  const url =
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(
+      new XMLSerializer().serializeToString(document.getElementById("dpic")),
+    );
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = 1080;
+    c.height = 540;
+    c.getContext("2d").drawImage(im, 0, 0);
+    c.toBlob((b) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(b);
+      a.download = "drone-components.png";
+      a.click();
+    });
+  };
+  im.src = url;
+}
+
+const realPage = (
+  s,
+) => `<section class="slide"><div class="tag">${s.tag}</div><h1>Real <span>Drones</span> in Flight</h1><p class="sub">Watch real drones take off, hover, move and land. Choose your video, or paste a link.</p>
+<div class="row"><figure class="vid"><div id="ph" class="ph">🎥<br>No video loaded yet<br><small>Choose a drone video from your PC, or paste a YouTube link.</small></div><video id="rv2" controls playsinline hidden></video><iframe id="yt" hidden allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+<figcaption class="loader"><label class="btn">📂 Choose video from my PC<input id="fi" type="file" accept="video/*" hidden></label><input id="yu" placeholder="or paste a YouTube link"><button id="yb">▶ Load</button></figcaption></figure>
+<div class="side"><h3>👀 What to watch for</h3><ul><li><b>Takeoff:</b> the propellers speed up and lift beats gravity</li><li><b>Hover:</b> lift equals gravity</li><li><b>Moving:</b> the drone tilts forward and thrust beats drag</li><li><b>Stability:</b> sensors and the flight controller keep it level</li><li><b>Landing:</b> it slows down and touches the ground safely</li></ul></div></div>${say(s)}</section>`;
+function wireReal() {
+  const rv = document.getElementById("rv2"),
+    yt = document.getElementById("yt"),
+    ph = document.getElementById("ph");
+  rv.onloadeddata = () => {
+    ph.hidden = true;
+    yt.hidden = true;
+    yt.removeAttribute("src");
+    rv.hidden = false;
+    rv.play().catch(() => {});
+  };
+  rv.src = "videos/real-drones.mp4";
+  document.getElementById("fi").onchange = (e) => {
+    const f = e.target.files[0];
+    if (f) rv.src = URL.createObjectURL(f);
+  };
+  document.getElementById("yb").onclick = () => {
+    const m = document
+      .getElementById("yu")
+      .value.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);
+    if (!m) return alert("Please paste a valid YouTube link.");
+    ph.hidden = true;
+    rv.pause();
+    rv.hidden = true;
+    yt.hidden = false;
+    yt.src = "https://www.youtube.com/embed/" + m[1] + "?rel=0";
+  };
+}
+
 const chain = [
   "🔋 Power",
   "🎮 Commands",
@@ -565,50 +691,64 @@ const slides = [
     v: "anatomy",
     vcap: "Video: the parts of a drone, one by one",
     sync: [".grid .card"],
-    vis: ["Block diagram", blockSVG],
+    vis: [
+      "Labeled drone and block diagram",
+      dronePic +
+        `<button onclick="dlPic()">⬇ Download drone image</button><h3 style="margin-top:14px">How the parts connect</h3>` +
+        blockSVG,
+    ],
     cards: [
       {
         i: "🔋",
+        pic: "battery",
         t: "Battery",
         d: "Supplies electrical energy to the drone. It powers the motors, camera, sensors and other electronic components.",
       },
       {
         i: "⚙️",
+        pic: "motor",
         t: "Motors",
         d: "Make the propellers spin. They generate the force needed to lift the drone into the air.",
       },
       {
         i: "🌀",
+        pic: "prop",
         t: "Propellers",
         d: "Rotating blades attached to the motors. When they spin, they push air downward, creating the lift that allows the drone to fly.",
       },
       {
         i: "🧠",
+        pic: "fc",
         t: "Flight controller",
         d: "The brain of the drone. It processes information from different sensors and controls the motors.",
       },
       {
         i: "📡",
+        pic: "sensors",
         t: "Sensors",
         d: "Help the drone understand its position and surroundings: they detect movement, measure orientation and maintain balance.",
       },
       {
         i: "📍",
+        pic: "gps",
         t: "GPS",
         d: "Helps the drone determine its location. It can also help it follow a route or return to its starting point.",
       },
       {
         i: "📷",
+        pic: "camera",
         t: "Camera",
         d: "Many drones are equipped with cameras to capture photos and videos from the air.",
       },
       {
         i: "🧱",
+        pic: "frame",
         t: "Frame",
         d: "The main structure. It holds the motors, propellers, battery and electronics together. It is made from lightweight materials.",
       },
       {
         i: "🎮",
+        pic: "remote",
         t: "Remote controller",
         d: "Lets the pilot control the drone from the ground and manage its direction and movement.",
       },
@@ -625,8 +765,9 @@ const slides = [
     name: "How Does a Drone Work?",
     icon: "📋",
     title: "How Does a Drone <span>Work?</span>",
-    sub: "The complete process in 7 steps. The video follows each step, in order.",
+    sub: "The complete process in 7 steps. You decide when to move to the next step.",
     v: "steps",
+    stepCtl: true,
     vcap: "Video: the 7 steps, from power-on to landing",
     sync: [".grid .card", ".chain span"],
     chain: true,
@@ -823,6 +964,17 @@ const slides = [
       "Thank you. Are there any questions?",
     ],
   },
+  {
+    real: true,
+    tag: "Bonus",
+    name: "Real Drone Video",
+    icon: "🎥",
+    say: [
+      "Now let us watch real drones in flight.",
+      "Look for the takeoff, the hover, the tilt when it moves forward, and the landing.",
+      "You can see lift, thrust and the flight controller in action.",
+    ],
+  },
 ];
 
 /* =====================================================
@@ -840,9 +992,9 @@ let cur = 0,
   lastIdx = -1;
 
 const card = (c, n) =>
-  `<div class="card">${n ? `<span class="num">${n}</span> ` : ""}<div class="ico">${c.i}</div><h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.l ? `<ul>${c.l.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}</div>`;
+  `<div class="card">${n ? `<span class="num">${n}</span> ` : ""}${c.pic ? `<div class="pic">${PIC[c.pic]}<img src="images/${c.pic}.jpg" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()"></div>` : `<div class="ico">${c.i}</div>`}<h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.l ? `<ul>${c.l.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}</div>`;
 const video = (s) =>
-  `<figure class="vid"><canvas id="cv" width="${W}" height="${H}"></canvas><video id="rv" src="videos/${s.v}.mp4" muted loop playsinline hidden></video><figcaption><button id="pp">⏸ Pause</button><span>🎬 ${s.vcap}</span></figcaption></figure>`;
+  `<figure class="vid"><canvas id="cv" width="${W}" height="${H}"></canvas><video id="rv" src="videos/${s.v}.mp4" muted loop playsinline hidden></video><figcaption><button id="pp">⏸ Pause</button><span>🎬 ${s.vcap}</span></figcaption>${s.stepCtl ? `<div class="steps-ctl"><button id="ps">◀ Previous step</button><button id="ns" class="big2">Next step ▶</button><button id="md">Mode: Manual</button><small>Or press ↓ / ↑, or click a step card</small></div>` : ""}</figure>`;
 const say = (s) =>
   `<div class="say" id="say" ${showSay ? "" : "hidden"}><b>🎤 Speaking points</b><ul>${s.say.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
 
@@ -855,7 +1007,7 @@ function render() {
       <p class="sub">From the first switch-on to a safe landing: the parts, the physics, the steps and the safety rules of a drone.</p>
       <p class="sub">Presented by <span class="ed" contenteditable>Your name</span> · Class <span class="ed" contenteditable>Your class</span> · <span class="ed" contenteditable>Date</span></p>
       <button class="big" onclick="go(1)">Start the presentation ▶</button>
-      <div class="stat"><span>7 topics</span><span>6 videos</span><span>3 diagrams</span></div></div>${video(s)}</div>
+      <div class="stat"><span>8 pages</span><span>6 animated videos + 1 real video</span><span>diagrams and images</span></div></div>${video(s)}</div>
       <h3 class="tag">Plan of the presentation</h3><div class="grid agenda">${slides
         .slice(1)
         .map(
@@ -864,6 +1016,8 @@ function render() {
         )
         .join("")}</div>
       <div class="box"><b>Goal:</b> explain in a simple way how a drone works. <b>How to use:</b> ← → keys to change page, <b>N</b> to show the speaking points, <b>click the video</b> controls to pause.</div>${say(s)}</section>`;
+  } else if (s.real) {
+    h = realPage(s);
   } else {
     const head = `<div class="tag">${s.tag}</div><h1>${s.title}</h1><p class="sub">${s.sub}</p>`;
     const right = s.vis
@@ -885,7 +1039,10 @@ function render() {
     `${cur + 1} / ${slides.length}`;
   prev.disabled = cur === 0;
   next.disabled = cur === slides.length - 1;
-  startVideo(s);
+  if (s.real) {
+    cancelAnimationFrame(raf);
+    wireReal();
+  } else startVideo(s);
 }
 
 function startVideo(s) {
@@ -911,6 +1068,33 @@ function startVideo(s) {
     paused = !paused;
     pp.textContent = paused ? "▶ Play" : "⏸ Pause";
   };
+  ctl.manual = !!s.stepCtl;
+  ctl.step = 0;
+  ctl.t0 = 0;
+  stepSet = null;
+  if (s.stepCtl) {
+    const set = (n) => {
+      ctl.step = Math.max(0, Math.min(6, n));
+      ctl.t0 = T;
+    };
+    stepSet = set;
+    document.getElementById("ps").onclick = () => set(ctl.step - 1);
+    document.getElementById("ns").onclick = () => set(ctl.step + 1);
+    const md = document.getElementById("md");
+    md.onclick = () => {
+      ctl.manual = !ctl.manual;
+      md.textContent = ctl.manual ? "Mode: Manual" : "Mode: Auto";
+      ctl.t0 = T;
+    };
+    document.querySelectorAll(".grid .card").forEach((c, i) => {
+      c.style.cursor = "pointer";
+      c.onclick = () => {
+        ctl.manual = true;
+        md.textContent = "Mode: Manual";
+        set(i);
+      };
+    });
+  }
   const loop = (now) => {
     if (!paused && !real) {
       T += (now - last) / 1000;
@@ -949,7 +1133,17 @@ next.onclick = () => go(cur + 1);
 document.getElementById("home").onclick = () => go(0);
 document.getElementById("notes").onclick = toggleSay;
 document.addEventListener("keydown", (e) => {
-  if (e.target.isContentEditable) return;
+  if (e.target.isContentEditable || e.target.tagName === "INPUT") return;
+  if (stepSet && e.key === "ArrowDown") {
+    e.preventDefault();
+    ctl.manual = true;
+    stepSet(ctl.step + 1);
+  }
+  if (stepSet && e.key === "ArrowUp") {
+    e.preventDefault();
+    ctl.manual = true;
+    stepSet(ctl.step - 1);
+  }
   if (["ArrowRight", "PageDown", " "].includes(e.key)) go(cur + 1);
   if (["ArrowLeft", "PageUp"].includes(e.key)) go(cur - 1);
   if (e.key.toLowerCase() === "n") toggleSay();
