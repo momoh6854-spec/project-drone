@@ -150,7 +150,7 @@ const SC = {
     cap(g, "Drones fly with 4 propellers, sensors and a flight controller");
   },
   anatomy(g, t) {
-    const i = Math.floor(t / 2.2) % 7;
+    const i = ctl.manual ? ctl.step : Math.floor(t / 2.2) % 7;
     g.fillStyle = "#0f182b";
     g.fillRect(0, 0, W, H);
     for (let k = 0; k < 40; k++) {
@@ -313,8 +313,8 @@ const SC = {
     return i;
   },
   forces(g, t) {
-    const ph = Math.floor((t % 16) / 4),
-      u = (t % 4) / 4;
+    const ph = ctl.manual ? ctl.step : Math.floor((t % 16) / 4),
+      u = ctl.manual ? Math.min((t - ctl.t0) / 4, 1) : (t % 4) / 4;
     sky(g, ph === 3 ? 6 : 1);
     const cfg = [
       [80, 40, 0, 0, 250 - u * 100, 0],
@@ -348,7 +348,7 @@ const SC = {
     );
   },
   ipo(g, t) {
-    const i = Math.floor(t / 2.5) % 3;
+    const i = ctl.manual ? ctl.step : Math.floor(t / 2.5) % 3;
     g.fillStyle = "#0f182b";
     g.fillRect(0, 0, W, H);
     const B = [
@@ -405,8 +405,8 @@ const SC = {
     return i;
   },
   safety(g, t) {
-    const ph = Math.floor(t / 4) % 5,
-      u = (t % 4) / 4;
+    const ph = ctl.manual ? ctl.step : Math.floor(t / 4) % 5,
+      u = ctl.manual ? Math.min((t - ctl.t0) / 4, 1) : (t % 4) / 4;
     sky(g);
     g.fillStyle = "#f59e0b";
     g.fillRect(60, 306, 80, 6);
@@ -751,6 +751,10 @@ const slides = [
     title: "Main <span>Components</span> of a Drone",
     sub: "Seven parts work together. Watch each one light up in the video.",
     v: "anatomy",
+    stepCtl: true,
+    stages: 7,
+    sn: "part",
+    bind: ".grid .card",
     vcap: "Video: the parts of a drone, one by one",
     sync: [".grid .card"],
     vis: [
@@ -830,6 +834,9 @@ const slides = [
     sub: "The complete process in 7 steps. You decide when to move to the next step.",
     v: "steps",
     stepCtl: true,
+    stages: 7,
+    sn: "step",
+    bind: ".grid .card",
     vcap: "Video: the 7 steps, from power-on to landing",
     sync: [".grid .card", ".chain span"],
     chain: true,
@@ -884,6 +891,10 @@ const slides = [
     title: "How Does a Drone <span>Fly?</span>",
     sub: "Four forces of physics decide how a drone moves through the air.",
     v: "forces",
+    stepCtl: true,
+    stages: 4,
+    sn: "phase",
+    bind: "",
     vcap: "Video: takeoff, hover, descent and forward flight",
     sync: [],
     vis: ["Forces diagram", forcesSVG],
@@ -923,6 +934,10 @@ const slides = [
     title: "<span>Inputs,</span> Processes and Outputs",
     sub: "The IPO model: how a drone receives information, processes it and reacts.",
     v: "ipo",
+    stepCtl: true,
+    stages: 3,
+    sn: "stage",
+    bind: ".flow .card",
     vcap: "Video: information travelling from input to output",
     sync: [".flow .card"],
     flow: true,
@@ -966,6 +981,10 @@ const slides = [
     title: "Problems and <span>Safety</span>",
     sub: "A good pilot knows the risks. See what can happen and how the drone reacts.",
     v: "safety",
+    stepCtl: true,
+    stages: 5,
+    sn: "problem",
+    bind: ".grid .card",
     vcap: "Video: the 5 problems and the drone's reaction",
     sync: [".grid .card"],
     vis: ["Safety flowchart", flowSVG],
@@ -1020,7 +1039,11 @@ const slides = [
     title: "<span>Conclusion</span>",
     sub: "A short summary of how a drone works.",
     v: "steps",
-    vcap: "Video: the whole flight in one loop",
+    stepCtl: true,
+    stages: 7,
+    sn: "step",
+    bind: ".chain span",
+    vcap: "Video: the whole flight, step by step",
     sync: [".chain span"],
     chain: true,
     side: `<h3>In short</h3><p>A drone is an aircraft that can fly without a pilot on board. It uses a battery, motors, propellers, sensors and a flight controller.</p><p>The flight controller processes commands and sensor information to control its movements. Together, these systems let it fly, capture images and perform tasks safely.</p>`,
@@ -1067,7 +1090,7 @@ let cur = 0,
 const card = (c, n) =>
   `<div class="card">${n ? `<span class="num">${n}</span> ` : ""}${c.pic ? `<div class="pic">${PIC[c.pic]}<img src="images/${c.pic}.jpg" alt="" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'" onerror="this.remove()"></div>` : `<div class="ico">${c.i}</div>`}<h3>${c.t}</h3>${c.d ? `<p>${c.d}</p>` : ""}${c.l ? `<ul>${c.l.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}</div>`;
 const video = (s) =>
-  `<figure class="vid"><canvas id="cv" width="${W}" height="${H}"></canvas><video id="rv" src="videos/${s.v}.mp4" muted loop playsinline hidden></video><figcaption><button id="pp">⏸ Pause</button><span>🎬 ${s.vcap}</span></figcaption>${s.stepCtl ? `<div class="steps-ctl"><button id="ps">◀ Previous step</button><button id="ns" class="big2">Next step ▶</button><button id="md">Mode: Manual</button><small>Or press ↓ / ↑, or click a step card</small></div>` : ""}</figure>`;
+  `<figure class="vid"><canvas id="cv" width="${W}" height="${H}"></canvas><video id="rv" src="videos/${s.v}.mp4" muted loop playsinline hidden></video><figcaption><button id="pp">⏸ Pause</button><span>🎬 ${s.vcap}</span></figcaption>${s.stepCtl ? `<div class="steps-ctl"><button id="ps">◀ Previous ${s.sn}</button><button id="ns" class="big2">Next ${s.sn} ▶</button><button id="md">Mode: Manual</button><small>Or press ↓ / ↑${s.bind ? ", or click a card" : ""}</small></div>` : ""}</figure>`;
 const say = (s) =>
   `<div class="say" id="say" ${showSay ? "" : "hidden"}><b>🎤 Speaking points</b><ul>${s.say.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
 
@@ -1151,7 +1174,7 @@ function startVideo(s) {
   stepSet = null;
   if (s.stepCtl) {
     const set = (n) => {
-      ctl.step = Math.max(0, Math.min(6, n));
+      ctl.step = Math.max(0, Math.min(s.stages - 1, n));
       ctl.t0 = T;
     };
     stepSet = set;
@@ -1163,14 +1186,16 @@ function startVideo(s) {
       md.textContent = ctl.manual ? "Mode: Manual" : "Mode: Auto";
       ctl.t0 = T;
     };
-    document.querySelectorAll(".grid .card").forEach((c, i) => {
-      c.style.cursor = "pointer";
-      c.onclick = () => {
-        ctl.manual = true;
-        md.textContent = "Mode: Manual";
-        set(i);
-      };
-    });
+    if (s.bind)
+      document.querySelectorAll(s.bind).forEach((c, i) => {
+        if (i >= s.stages) return;
+        c.style.cursor = "pointer";
+        c.onclick = () => {
+          ctl.manual = true;
+          md.textContent = "Mode: Manual";
+          set(i);
+        };
+      });
   }
   const loop = (now) => {
     if (!paused && !real) {
