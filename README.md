@@ -14,6 +14,7 @@ this is a project consider drones and epxln about that inclde:
 
 7- the process
 
+8- safety and problms 
 
 
 
