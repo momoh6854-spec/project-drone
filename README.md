@@ -10,6 +10,10 @@ this is a project consider drones and epxln about that inclde:
 
 5- the main compnt 
 
+6- the forces 
+
+7- the process
+
 
 
 
