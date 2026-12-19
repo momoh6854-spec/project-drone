@@ -7,6 +7,12 @@ const W = 640,
 let T = 0;
 const ctl = { manual: false, step: 0, t0: 0 };
 let stepSet = null;
+const META = {
+  name: "mohamed sid",
+  className: "B1",
+  date: "2026/12/1",
+};
+
 
 const txt = (
   g,
